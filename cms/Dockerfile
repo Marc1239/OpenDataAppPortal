@@ -33,4 +33,9 @@ VOLUME ["/app/media"]
 USER nextjs
 EXPOSE 3001
 
+# Der Server lauscht auf dem Container-Hostnamen, nicht auf 127.0.0.1.
+# Jede Antwort unter 500 zeigt, dass Server und Datenbankanbindung stehen.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+  CMD node -e "fetch('http://'+require('os').hostname()+':3001/api/access').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
+
 CMD ["node", "server.js"]
