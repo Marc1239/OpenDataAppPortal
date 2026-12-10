@@ -12,6 +12,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PAYLOAD_SECRET=build-time-secret
 ENV DATABASE_URI=mongodb://localhost:27017/build
 RUN npm run build
+# Nur Laufzeit-Abhängigkeiten ins Image übernehmen, keine Test- und Build-Werkzeuge.
+RUN npm prune --omit=dev
 
 FROM node:20-alpine AS runner
 WORKDIR /app
@@ -20,6 +22,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3001
 
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+# Zur Laufzeit wird kein Paketmanager gebraucht. Das npm aus dem Basis-Image
+# bringt eigene, veraltete Abhängigkeiten mit, die der Container-Scan meldet.
+# Das Seed-Skript läuft deshalb direkt über node_modules/.bin/tsx.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static

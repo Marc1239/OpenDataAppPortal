@@ -57,9 +57,9 @@ docker exec odap_mongo mongosh --quiet opendata /tmp/migrate-categories.js
 app_count=$(docker exec odap_mongo mongosh --quiet opendata --eval 'db.apps.countDocuments({})' | tr -d '[:space:]')
 if [[ "$app_count" == "0" ]]; then
   echo "[deploy] empty catalog: importing seed entries into CMS"
-  "${COMPOSE[@]}" run --rm cms npm run seed:catalog
+  "${COMPOSE[@]}" run --rm cms node_modules/.bin/tsx src/scripts/seed.ts --scope=catalog
 else
-  echo "[deploy] catalog has $app_count apps, skipping seed (import new entries manually: docker compose run --rm cms npm run seed:catalog)"
+  echo "[deploy] catalog has $app_count apps, skipping seed (import new entries manually: docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts --scope=catalog)"
 fi
 
 echo "[deploy] pruning dangling images"
