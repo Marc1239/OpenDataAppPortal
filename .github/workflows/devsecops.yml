@@ -27,8 +27,21 @@ jobs:
                   echo "base=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
                   echo "tag=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_.-]/-/g')" >> "$GITHUB_OUTPUT"
 
+    # Bewertungen aus vex.json an DevGuard uebergeben: Meldungen, die fuer dieses
+    # Projekt nicht zutreffen (z. B. zurueckgezogene Advisories), samt Begruendung.
+    # Laeuft vor den Scans, damit sie die Bewertungen schon beruecksichtigen.
+    vex-upload:
+        uses: l3montree-dev/devguard-ci-components/.github/workflows/vex-upload.yml@main
+        with:
+            devguard-asset-name: "marc/projects/marc/assets/opendataappportal"
+            devguard-api-url: "https://api.devguard.org"
+            vex-file: "vex.json"
+        secrets:
+            devguard-token: "${{ secrets.DEVGUARD_TOKEN }}"
+
     # Quellcode-Scans (Secrets, SAST, IaC, Abhaengigkeiten), einmal fuers ganze Repo.
     code-scanning:
+        needs: vex-upload
         uses: l3montree-dev/devguard-ci-components/.github/workflows/code-scanning.yml@main
         with:
             devguard-asset-name: "marc/projects/marc/assets/opendataappportal"
