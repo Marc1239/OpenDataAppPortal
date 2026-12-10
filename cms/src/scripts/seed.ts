@@ -48,6 +48,13 @@ const CATEGORY_ICON_MAP: Record<string, string> = {
   "Freizeit & Sport": "Dumbbell",
 };
 
+// Feste Slugs wie in migrate-categories.js. slugify() entfernt Umlaute nur
+// ("mobilitat-verkehr") und würde sonst eine zweite, gleichnamige Kategorie anlegen.
+const CATEGORY_SLUG_MAP: Record<string, string> = {
+  "Mobilität & Verkehr": "mobilitaet-verkehr",
+  Bürgerservices: "buergerservices",
+};
+
 const CATEGORY_ALIAS_MAP: Record<string, string> = {
   "Mobilität": "Mobilität & Verkehr",
   Verkehr: "Mobilität & Verkehr",
@@ -81,7 +88,7 @@ const CATEGORY_ALIAS_MAP: Record<string, string> = {
 
 const ensureUser = async (payload: Payload) => {
   const email = process.env.SEED_ADMIN_EMAIL ?? "admin@example.com";
-  const password = process.env.SEED_ADMIN_PASSWORD ?? "changeme123";
+  const password = process.env.SEED_ADMIN_PASSWORD;
 
   const existing = await payload.find({
     collection: "users",
@@ -92,6 +99,12 @@ const ensureUser = async (payload: Payload) => {
   if (existing.totalDocs > 0) {
     payload.logger.info(`Seed-User ${email} existiert bereits.`);
     return;
+  }
+
+  if (!password) {
+    throw new Error(
+      "SEED_ADMIN_PASSWORD ist nicht gesetzt. Der Seed legt keinen Admin mit Default-Passwort an.",
+    );
   }
 
   await payload.create({
@@ -112,7 +125,7 @@ const ensureCategory = async (
   rawName: string,
 ): Promise<string> => {
   const name = CATEGORY_ALIAS_MAP[rawName] ?? rawName;
-  const slug = slugify(name);
+  const slug = CATEGORY_SLUG_MAP[name] ?? slugify(name);
   const existing = await payload.find({
     collection: "categories",
     where: { slug: { equals: slug } },
@@ -538,10 +551,10 @@ const seedSiteSettings = async (payload: Payload) => {
         { label: "Apps", href: "/apps" },
         { label: "Kontakt", href: "/kontakt" },
       ],
-      footerLinks: [
-        { label: "Impressum", href: "/impressum" },
-        { label: "Datenschutz", href: "/datenschutz" },
-      ],
+      // Nur Ziele verlinken, die es im Frontend gibt. Eigene Impressum- und
+      // Datenschutz-Seiten fehlen noch; Links dafür im CMS ergänzen, sobald
+      // die Seiten existieren.
+      footerLinks: [{ label: "Impressum", href: "/kontakt" }],
     },
   });
 

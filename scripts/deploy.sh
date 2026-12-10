@@ -52,8 +52,15 @@ echo "[deploy] applying category consolidation migration"
 docker cp cms/src/scripts/migrate-categories.js odap_mongo:/tmp/migrate-categories.js
 docker exec odap_mongo mongosh --quiet opendata /tmp/migrate-categories.js
 
-echo "[deploy] syncing seeded catalog entries into CMS"
-"${COMPOSE[@]}" run --rm cms npm run seed:catalog
+# Seed the catalog only into an empty database. Re-running it on every deploy
+# would re-create apps that editors deleted or renamed in the CMS.
+app_count=$(docker exec odap_mongo mongosh --quiet opendata --eval 'db.apps.countDocuments({})' | tr -d '[:space:]')
+if [[ "$app_count" == "0" ]]; then
+  echo "[deploy] empty catalog: importing seed entries into CMS"
+  "${COMPOSE[@]}" run --rm cms npm run seed:catalog
+else
+  echo "[deploy] catalog has $app_count apps, skipping seed (import new entries manually: docker compose run --rm cms npm run seed:catalog)"
+fi
 
 echo "[deploy] pruning dangling images"
 docker image prune -f >/dev/null

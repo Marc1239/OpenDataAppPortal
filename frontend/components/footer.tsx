@@ -81,7 +81,7 @@ export function Footer({
               <Link href="/ueber">Lizenz</Link>
             </li>
             {extraLinks.length > 0 ? (
-              extraLinks.slice(0, 1).map((l) => (
+              extraLinks.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href}>{l.label}</Link>
                 </li>

@@ -73,6 +73,9 @@ export function AppsBrowser({
   const [minQuality, setMinQuality] = useState(0);
   const [sort, setSort] = useState(initial.sort || "featured");
   const [layout, setLayout] = useState<Layout>("table");
+  // "Weitere Filter" ist nur beim Laden automatisch offen (Tag aus der URL);
+  // danach bestimmt allein der Nutzer, ob der Bereich auf- oder zugeklappt ist.
+  const [advancedOpen, setAdvancedOpen] = useState(tag !== "Alle");
 
   useEffect(() => {
     const saved = typeof window !== "undefined" ? window.localStorage.getItem("oa:layout") : null;
@@ -245,7 +248,8 @@ export function AppsBrowser({
         </div>
         <details
           className="apps-filters__advanced"
-          open={tag !== "Alle" || year !== "Alle" || minQuality > 0}
+          open={advancedOpen}
+          onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
         >
           <summary>Weitere Filter</summary>
           <div className="apps-filters__row">

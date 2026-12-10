@@ -109,7 +109,7 @@ git pull
 ./scripts/deploy.sh
 ```
 
-Das Skript erkennt anhand der `.env`, ob IP- oder Domain-Modus läuft, baut beide Images neu, startet den Stack, wartet bis CMS und Frontend `running` melden, spielt die Kategorie-Migration ein, synchronisiert den Katalog-Seed und räumt alte Images weg.
+Das Skript erkennt anhand der `.env`, ob IP- oder Domain-Modus läuft, baut beide Images neu, startet den Stack, wartet bis CMS und Frontend `running` melden, spielt die Kategorie-Migration ein, importiert bei leerem Katalog die Beispiel-Apps und räumt alte Images weg. Neue Einträge aus `cms/src/scripts/source-data/` lassen sich bei Bedarf mit `docker compose run --rm cms npm run seed:catalog` nachziehen; dabei werden im CMS gelöschte Beispiel-Apps wieder angelegt.
 
 ### Backups
 
@@ -119,17 +119,18 @@ Zwei Dinge sind sicherungswürdig: die Mongo-Datenbank und die hochgeladenen Med
 # Datenbank, täglich per Cron um 3 Uhr
 0 3 * * * docker exec odap_mongo mongodump --archive --gzip > /backups/mongo-$(date +\%F).gz
 
-# Medien-Volume
-docker run --rm -v cms_media:/src -v /backups:/dst alpine \
-  tar czf /dst/media-$(date +%F).tgz -C /src .
+# Medien-Volume (über den CMS-Container gemountet; der Volume-Name selbst
+# trägt das Compose-Projektpräfix, z. B. opendataappportal_cms_media)
+docker run --rm --volumes-from odap_cms -v /backups:/dst alpine \
+  tar czf /dst/media-$(date +%F).tgz -C /app/media .
 ```
 
 Wiederherstellung:
 
 ```bash
 docker exec -i odap_mongo mongorestore --archive --gzip --drop < /backups/mongo-2026-07-07.gz
-docker run --rm -v cms_media:/dst -v /backups:/src alpine \
-  tar xzf /src/media-2026-07-07.tgz -C /dst
+docker run --rm --volumes-from odap_cms -v /backups:/src alpine \
+  tar xzf /src/media-2026-07-07.tgz -C /app/media
 ```
 
 ## Umgebungsvariablen

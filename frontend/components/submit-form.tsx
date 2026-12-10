@@ -56,7 +56,28 @@ function validate(form: FormState): Errors {
   return errors;
 }
 
-export function SubmitForm({ categories }: { categories: string[] }) {
+// Es gibt noch keinen Backend-Endpoint für Einreichungen. Das Formular übergibt
+// die Angaben deshalb als vorausgefüllte E-Mail an das Mail-Programm.
+function buildMailto(to: string, form: FormState): string {
+  const subject = `App-Einreichung: ${form.title.trim()}`;
+  const body = [
+    `Titel: ${form.title.trim()}`,
+    `Kategorie: ${form.category}`,
+    `Link: ${form.url.trim()}`,
+    `Kontakt: ${form.contact.trim()}`,
+    "",
+    form.description.trim(),
+  ].join("\r\n");
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+export function SubmitForm({
+  categories,
+  contactEmail,
+}: {
+  categories: string[];
+  contactEmail: string;
+}) {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
@@ -114,14 +135,13 @@ export function SubmitForm({ categories }: { categories: string[] }) {
     setSubmitting(true);
     setErrors({});
     try {
-      // Real endpoint TODO. Simulating success for now.
-      await new Promise((r) => setTimeout(r, 250));
-      sessionStorage.removeItem(DRAFT_KEY);
+      // Der Entwurf bleibt gespeichert: Ob die E-Mail wirklich abgeschickt
+      // wurde, lässt sich hier nicht feststellen.
+      window.location.href = buildMailto(contactEmail, form);
       setSubmitted(true);
     } catch {
       setErrors({
-        form:
-          "Die Einreichung konnte nicht zugestellt werden. Bitte erneut versuchen oder direkt an hallo@opendata-portal.de senden.",
+        form: `Das E-Mail-Programm ließ sich nicht öffnen. Bitte sende die Angaben direkt an ${contactEmail}.`,
       });
     } finally {
       setSubmitting(false);
@@ -133,13 +153,15 @@ export function SubmitForm({ categories }: { categories: string[] }) {
       <div className="simple-page">
         <div className="submit-thanks">
           <div className="submit-thanks__icon" aria-hidden>
-            <Icon name="check" size={40} />
+            <Icon name="mail" size={40} />
           </div>
-          <h1>Danke für deinen Vorschlag.</h1>
+          <h1>Fast geschafft.</h1>
           <p>
-            Wir sichten Einreichungen in der Regel innerhalb weniger Werktage und melden uns
-            unter <strong>{form.contact || "der angegebenen Adresse"}</strong>, sobald deine
-            App im Katalog sichtbar ist.
+            Dein E-Mail-Programm sollte sich mit der vorausgefüllten Einreichung geöffnet
+            haben. Bitte sende die E-Mail dort ab, erst dann erreicht sie die Redaktion.
+            Falls sich nichts geöffnet hat,{" "}
+            <a href={buildMailto(contactEmail, form)}>öffne die E-Mail erneut</a> oder
+            schreibe direkt an <strong>{contactEmail}</strong>.
           </p>
           <div className="submit-thanks__actions">
             <Link href="/apps" className="btn btn--primary">
@@ -305,8 +327,8 @@ export function SubmitForm({ categories }: { categories: string[] }) {
         </label>
 
         <p className="submit-form__note">
-          Felder mit <em>*</em> sind Pflicht. Nach Absenden meldet sich die Redaktion
-          typischerweise innerhalb weniger Werktage.
+          Felder mit <em>*</em> sind Pflicht. Beim Einreichen öffnet sich dein
+          E-Mail-Programm mit einer vorausgefüllten Nachricht an die Redaktion.
         </p>
 
         {errors.form && (

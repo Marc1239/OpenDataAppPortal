@@ -11,15 +11,21 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
+// Kommt ein Query-Parameter doppelt vor (?q=a&q=b), liefert Next.js ein Array.
+type Param = string | string[] | undefined;
+
 type PageProps = {
   searchParams: Promise<{
-    category?: string;
-    tag?: string;
-    city?: string;
-    sort?: string;
-    q?: string;
+    category?: Param;
+    tag?: Param;
+    city?: Param;
+    sort?: Param;
+    q?: Param;
   }>;
 };
+
+const first = (value: Param): string | undefined =>
+  Array.isArray(value) ? value[0] : value;
 
 export default async function AppsPage({ searchParams }: PageProps) {
   const sp = await searchParams;
@@ -60,11 +66,11 @@ export default async function AppsPage({ searchParams }: PageProps) {
       categories={cats}
       tags={tagOpts}
       initial={{
-        category: sp.category ?? null,
-        tag: sp.tag ?? null,
-        city: sp.city ?? null,
-        sort: sp.sort ?? "quality",
-        query: sp.q ?? "",
+        category: first(sp.category) ?? null,
+        tag: first(sp.tag) ?? null,
+        city: first(sp.city) ?? null,
+        sort: first(sp.sort) ?? "quality",
+        query: first(sp.q) ?? "",
       }}
     />
   );

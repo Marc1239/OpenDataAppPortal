@@ -27,12 +27,12 @@ services:
       NODE_ENV: production
       PORT: 3001
       DATABASE_URI: mongodb://mongo:27017/opendata
-      PAYLOAD_SECRET: ${PAYLOAD_SECRET:-change-me-in-production}
+      PAYLOAD_SECRET: "${PAYLOAD_SECRET:?PAYLOAD_SECRET fehlt, bitte in der .env setzen (openssl rand -hex 32)}"
       PAYLOAD_PUBLIC_SERVER_URL: ${PAYLOAD_PUBLIC_SERVER_URL:-http://localhost:3001}
       FRONTEND_URL: ${FRONTEND_URL:-http://frontend:3000}
-      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-change-me-in-production}
+      REVALIDATE_SECRET: "${REVALIDATE_SECRET:?REVALIDATE_SECRET fehlt, bitte in der .env setzen (openssl rand -hex 32)}"
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
-      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-changeme123}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
     volumes:
       - cms_media:/app/media
     ports:
@@ -54,7 +54,7 @@ services:
       NEXT_PUBLIC_PAYLOAD_URL: ${NEXT_PUBLIC_PAYLOAD_URL:-http://localhost:3001}
       PAYLOAD_INTERNAL_URL: http://cms:3001
       PAYLOAD_REVALIDATE: ${PAYLOAD_REVALIDATE:-60}
-      REVALIDATE_SECRET: ${REVALIDATE_SECRET:-change-me-in-production}
+      REVALIDATE_SECRET: "${REVALIDATE_SECRET:?REVALIDATE_SECRET fehlt, bitte in der .env setzen (openssl rand -hex 32)}"
       # Oeffentliche Basis-URL (kanonische Links, Open Graph, Teilen-URLs).
       # Bleibt sie leer, leitet das Frontend sie aus dem Request-Host ab. Feste
       # Adresse in der .env setzen, z. B. SITE_URL=http://178.104.68.119:3000

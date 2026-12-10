@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { appImageUrl, getApps, getCategories } from "@/lib/payload";
+import { appImageUrl, getApps, getCategories, getHeroFeature } from "@/lib/payload";
 import { Icon } from "@/components/icon";
 import { SectionLabel } from "@/components/section-label";
 import { HeroImage } from "@/components/hero-image";
@@ -22,9 +22,10 @@ function categorySlug(app: AppDoc): string | null {
 }
 
 export default async function HomePage() {
-  const [appsRes, categories] = await Promise.all([
+  const [appsRes, categories, hero] = await Promise.all([
     getApps({ limit: 100 }),
     getCategories(),
+    getHeroFeature(),
   ]);
   const apps = appsRes.docs;
   const featured = apps.filter((a) => a.isFeatured);
@@ -34,8 +35,13 @@ export default async function HomePage() {
     categories: categories.length,
     openSource: apps.filter((a) => a.links?.github).length,
   };
-  const tiles = apps.filter((a) => appImageUrl(a, "card")).slice(0, 6);
-  const spotlight = tiles[0];
+  // "Empfehlung der Redaktion": die im CMS unter "Start-Hero" gewählte App,
+  // sonst die erste als empfohlen markierte App (bevorzugt eine mit Bild).
+  const heroFeatured = hero?.featuredApp;
+  const heroApp =
+    heroFeatured && typeof heroFeatured === "object" ? heroFeatured : undefined;
+  const spotlight =
+    heroApp ?? featured.find((a) => appImageUrl(a, "card")) ?? featured[0];
   const spotlightCategory = spotlight ? categoryName(spotlight) : "";
 
   return (
