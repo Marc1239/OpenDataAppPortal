@@ -34,8 +34,10 @@ jobs:
     # Aufbau von vex.json: DevGuard (Stand v1.20.3) legt nur dann eine Regel an,
     # wenn die Datei metadata.component mit purl und eine components-Liste hat.
     # Das Muster der Regel steht je Bewertung in der Eigenschaft
-    # devguard:pathPattern. Fehlt etwas davon, meldet der Upload trotzdem
-    # Erfolg, legt aber keine Regel an.
+    # devguard:pathPattern. ["*"] gilt fuer die genannte Meldung unabhaengig vom
+    # Abhaengigkeitspfad; ein Muster mit Paketnamen greift nicht, wenn DevGuard
+    # zu einem Fund keinen Pfad gespeichert hat. Fehlt etwas davon, meldet der
+    # Upload trotzdem Erfolg, legt aber keine Regel an.
     #
     # Der fertige DevGuard-Baustein vex-upload.yml scheitert auf GitHub: Er
     # uebergibt sein Skript in einfachen Anfuehrungszeichen, die GitHub bei

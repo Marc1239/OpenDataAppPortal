@@ -38,7 +38,7 @@
       "properties": [
         {
           "name": "devguard:pathPattern",
-          "value": "[\"pkg:npm/picomatch@*\"]"
+          "value": "[\"*\"]"
         }
       ]
     }
