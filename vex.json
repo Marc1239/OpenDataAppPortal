@@ -1,10 +1,23 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "version": 1,
+  "version": 2,
   "metadata": {
-    "timestamp": "2026-12-10T00:00:00Z"
+    "timestamp": "2026-12-10T00:00:00Z",
+    "component": {
+      "type": "library",
+      "name": "picomatch",
+      "purl": "pkg:npm/picomatch"
+    }
   },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/picomatch",
+      "name": "picomatch",
+      "purl": "pkg:npm/picomatch"
+    }
+  ],
   "vulnerabilities": [
     {
       "id": "GHSA-fc5q-39xc-vjpf",
@@ -20,6 +33,12 @@
       "affects": [
         {
           "ref": "pkg:npm/picomatch"
+        }
+      ],
+      "properties": [
+        {
+          "name": "devguard:pathPattern",
+          "value": "[\"pkg:npm/picomatch@*\"]"
         }
       ]
     }

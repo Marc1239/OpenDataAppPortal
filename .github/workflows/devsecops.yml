@@ -31,6 +31,12 @@ jobs:
     # Projekt nicht zutreffen (z. B. zurueckgezogene Advisories), samt Begruendung.
     # Laeuft vor den Scans, damit sie die Bewertungen schon beruecksichtigen.
     #
+    # Aufbau von vex.json: DevGuard (Stand v1.20.3) legt nur dann eine Regel an,
+    # wenn die Datei metadata.component mit purl und eine components-Liste hat.
+    # Das Muster der Regel steht je Bewertung in der Eigenschaft
+    # devguard:pathPattern. Fehlt etwas davon, meldet der Upload trotzdem
+    # Erfolg, legt aber keine Regel an.
+    #
     # Der fertige DevGuard-Baustein vex-upload.yml scheitert auf GitHub: Er
     # uebergibt sein Skript in einfachen Anfuehrungszeichen, die GitHub bei
     # Docker-Actions nicht als Klammer versteht. Deshalb ruft dieser Job den
