@@ -25,6 +25,20 @@ else
   echo "[deploy] IP-only mode (no Caddy, ports 3000/3001 exposed)"
 fi
 
+# Removes dangling images (untagged leftovers of earlier builds) and the build
+# cache. A failed cleanup must not stop the deployment.
+free_disk_space() {
+  docker image prune -f >/dev/null || echo "warning: could not prune dangling images" >&2
+  docker builder prune -af >/dev/null || echo "warning: could not prune the build cache" >&2
+  echo "  free space on /: $(df -hP / | awk 'NR==2 {print $4}')"
+}
+
+# During a build the old images, the new images and the build cache are on the
+# disk at the same time. On a small server that fills the disk right at the end
+# of the build, so clean up first, also after a deployment that failed halfway.
+echo "[deploy] freeing disk space before the build"
+free_disk_space
+
 echo "[deploy] building images"
 "${COMPOSE[@]}" build --pull
 
@@ -73,7 +87,9 @@ else
   echo "[deploy] catalog has $app_count apps, skipping seed (import new entries manually: docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts --scope=catalog)"
 fi
 
-echo "[deploy] pruning dangling images"
-docker image prune -f >/dev/null
+# The old images are unused now, and the build cache is not kept for the next
+# deployment: on the server the disk space matters more than a faster build.
+echo "[deploy] freeing disk space after the deployment"
+free_disk_space
 
 echo "[deploy] done"
