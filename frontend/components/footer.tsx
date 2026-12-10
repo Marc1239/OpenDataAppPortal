@@ -38,10 +38,10 @@ export function Footer({
               <Link href="/apps">Kategorien</Link>
             </li>
             <li>
-              <Link href="/apps?sort=newest">Neueste Releases</Link>
+              <Link href="/apps?sort=newest">Neueste Einträge</Link>
             </li>
             <li>
-              <Link href="/apps">Empfehlungen</Link>
+              <Link href="/apps?sort=featured">Empfehlungen</Link>
             </li>
           </ul>
         </nav>
@@ -59,7 +59,7 @@ export function Footer({
             </li>
             <li>
               <a
-                href="https://github.com"
+                href="https://github.com/Marc1239/OpenDataAppPortal"
                 target="_blank"
                 rel="noreferrer noopener"
               >
@@ -81,7 +81,7 @@ export function Footer({
               <Link href="/ueber">Lizenz</Link>
             </li>
             {extraLinks.length > 0 ? (
-              extraLinks.slice(0, 1).map((l) => (
+              extraLinks.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href}>{l.label}</Link>
                 </li>

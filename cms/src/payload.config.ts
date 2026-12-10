@@ -3,6 +3,7 @@ import { fileURLToPath } from "url";
 import { buildConfig } from "payload";
 import { mongooseAdapter } from "@payloadcms/db-mongodb";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import sharp from "sharp";
 
 import { Users } from "./collections/Users";
 import { Media } from "./collections/Media";
@@ -16,6 +17,13 @@ import { SiteSettings } from "./globals/SiteSettings";
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
+// In Produktion nie mit dem öffentlich bekannten Fallback-Secret starten.
+if (!process.env.PAYLOAD_SECRET && process.env.NODE_ENV === "production") {
+  throw new Error(
+    "PAYLOAD_SECRET ist nicht gesetzt. In Produktion ist ein eigenes Secret Pflicht (openssl rand -hex 32).",
+  );
+}
+
 export default buildConfig({
   serverURL: process.env.PAYLOAD_PUBLIC_SERVER_URL ?? "http://localhost:3001",
   admin: {
@@ -25,6 +33,8 @@ export default buildConfig({
     },
   },
   editor: lexicalEditor({}),
+  // Ohne sharp erzeugt Payload die imageSizes der Media-Collection nicht.
+  sharp,
   collections: [Users, Media, Categories, Tags, Apps],
   globals: [HeroFeature, ContactInfo, SiteSettings],
   secret: process.env.PAYLOAD_SECRET || "change-me-in-production",

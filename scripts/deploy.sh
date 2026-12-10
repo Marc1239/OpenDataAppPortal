@@ -31,16 +31,27 @@ echo "[deploy] building images"
 echo "[deploy] starting/refreshing stack"
 "${COMPOSE[@]}" up -d --remove-orphans
 
+# Prints "<state> <health>" for a container, e.g. "running healthy".
+# health is "none" when the image defines no HEALTHCHECK; then a running
+# container has to be good enough. A missing container prints "missing none".
+container_status() {
+  docker inspect \
+    --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' \
+    "$1" 2>/dev/null || echo "missing none"
+}
+
+# The images' health checks run every 30s, so "healthy" shows up at the
+# earliest about 30s after the start.
 echo "[deploy] waiting for cms and frontend to report healthy"
 for svc in cms frontend; do
-  for i in $(seq 1 30); do
-    state=$("${COMPOSE[@]}" ps --format '{{.Service}} {{.State}}' | awk -v s="$svc" '$1==s{print $2}')
-    if [[ "$state" == "running" ]]; then
-      echo "  - $svc: running"
+  for i in $(seq 1 90); do
+    read -r state health <<<"$(container_status "odap_$svc")"
+    if [[ "$state" == "running" && ( "$health" == "healthy" || "$health" == "none" ) ]]; then
+      echo "  - $svc: $state ($health)"
       break
     fi
-    if [[ $i -eq 30 ]]; then
-      echo "error: $svc did not reach 'running' within 60s" >&2
+    if [[ "$health" == "unhealthy" || $i -eq 90 ]]; then
+      echo "error: $svc is not healthy (state: $state, health: $health); waited up to 180s" >&2
       "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
       exit 1
     fi
@@ -52,8 +63,15 @@ echo "[deploy] applying category consolidation migration"
 docker cp cms/src/scripts/migrate-categories.js odap_mongo:/tmp/migrate-categories.js
 docker exec odap_mongo mongosh --quiet opendata /tmp/migrate-categories.js
 
-echo "[deploy] syncing seeded catalog entries into CMS"
-"${COMPOSE[@]}" run --rm cms npm run seed:catalog
+# Seed the catalog only into an empty database. Re-running it on every deploy
+# would re-create apps that editors deleted or renamed in the CMS.
+app_count=$(docker exec odap_mongo mongosh --quiet opendata --eval 'db.apps.countDocuments({})' | tr -d '[:space:]')
+if [[ "$app_count" == "0" ]]; then
+  echo "[deploy] empty catalog: importing seed entries into CMS"
+  "${COMPOSE[@]}" run --rm cms node_modules/.bin/tsx src/scripts/seed.ts --scope=catalog
+else
+  echo "[deploy] catalog has $app_count apps, skipping seed (import new entries manually: docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts --scope=catalog)"
+fi
 
 echo "[deploy] pruning dangling images"
 docker image prune -f >/dev/null

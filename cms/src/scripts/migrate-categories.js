@@ -77,7 +77,7 @@ const oldToNew = {};
 for (const oc of oldCats) {
   const targetName = MAPPING[oc.name];
   if (!targetName) {
-    print(`⚠ Kein Mapping für: ${oc.name} (${oc._id}) — wird übersprungen`);
+    print(`⚠ Kein Mapping für: ${oc.name} (${oc._id}) — bleibt unverändert erhalten`);
     continue;
   }
   const targetId = newIds[targetName];
@@ -99,9 +99,10 @@ for (const [oldId, newId] of Object.entries(oldToNew)) {
 }
 print(`Σ Apps umgehängt: ${updated}`);
 
-// 4. Delete obsolete categories (anything not in the 7 new slugs).
-const keepSlugs = NEW_CATEGORIES.map((c) => c.slug);
-const del = db.categories.deleteMany({ slug: { $nin: keepSlugs } });
+// 4. Delete obsolete categories: only those whose apps were remapped above.
+//    Categories without a mapping (e.g. created in the CMS) are kept.
+const obsoleteIds = Object.keys(oldToNew).map((id) => ObjectId(id));
+const del = db.categories.deleteMany({ _id: { $in: obsoleteIds } });
 print(`✗ Alte Kategorien gelöscht: ${del.deletedCount}`);
 
 // 5. Report leftover orphan apps (category pointing to missing doc).

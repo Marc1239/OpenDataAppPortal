@@ -1047,6 +1047,11 @@ html[data-theme="dark"] .detail-hero__ax { color: var(--fg); }
 }
 .detail__long { color: var(--fg-dim); font-size: 16px; max-width: 68ch; }
 .detail__long p { margin: 0 0 12px; }
+.detail__long a { color: var(--fg); text-decoration: underline; text-underline-offset: 2px; }
+.detail__long ul, .detail__long ol { margin: 0 0 12px; padding-left: 1.4em; }
+.detail__long li { margin: 0 0 4px; }
+.detail__long h3, .detail__long h4 { margin: 20px 0 8px; color: var(--fg); }
+.detail__long blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 2px solid var(--line-strong); }
 
 .detail__release {
   border: 1px solid var(--line);

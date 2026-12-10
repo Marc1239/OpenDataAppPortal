@@ -1,0 +1,27 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-10T00:00:00Z"
+  },
+  "vulnerabilities": [
+    {
+      "id": "GHSA-fc5q-39xc-vjpf",
+      "source": {
+        "name": "GitHub Advisory Database",
+        "url": "https://github.com/advisories/GHSA-fc5q-39xc-vjpf"
+      },
+      "analysis": {
+        "state": "false_positive",
+        "detail": "Die Meldung GHSA-fc5q-39xc-vjpf (CVE-2026-112366) wurde am 18.11.2026 in der GitHub Advisory Database zurückgezogen und nennt keine gepatchte Version. picomatch kommt nur indirekt über Payload (json-schema-to-typescript, tinyglobby) ins Projekt.",
+        "lastUpdated": "2026-12-10T00:00:00Z"
+      },
+      "affects": [
+        {
+          "ref": "pkg:npm/picomatch"
+        }
+      ]
+    }
+  ]
+}

@@ -115,6 +115,7 @@ export function TopBar() {
       <div
         className={"mobile-drawer" + (menuOpen ? " is-open" : "")}
         aria-hidden={!menuOpen}
+        inert={!menuOpen}
       >
         <div className="mobile-drawer__scrim" onClick={() => setMenuOpen(false)} />
         <nav

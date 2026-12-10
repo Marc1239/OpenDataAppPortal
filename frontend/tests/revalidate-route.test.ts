@@ -58,8 +58,8 @@ describe("POST /api/revalidate", () => {
       makeRequest({ tags: ["apps", "app:x"] }, SECRET),
     );
     expect(res.status).toBe(200);
-    expect(revalidateTag).toHaveBeenCalledWith("apps", "max");
-    expect(revalidateTag).toHaveBeenCalledWith("app:x", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("apps", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("app:x", { expire: 0 });
     const json = (await res.json()) as { revalidated: boolean; tags: string[] };
     expect(json.revalidated).toBe(true);
     expect(json.tags).toEqual(["apps", "app:x"]);
@@ -69,7 +69,7 @@ describe("POST /api/revalidate", () => {
     const { POST } = await import("../app/api/revalidate/route");
     const res = await POST(makeRequest({ tag: "apps" }, SECRET));
     expect(res.status).toBe(200);
-    expect(revalidateTag).toHaveBeenCalledWith("apps", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("apps", { expire: 0 });
   });
 
   it("defaults to revalidating 'payload' when body is empty", async () => {
@@ -83,6 +83,24 @@ describe("POST /api/revalidate", () => {
     });
     const res = await POST(req);
     expect(res.status).toBe(200);
-    expect(revalidateTag).toHaveBeenCalledWith("payload", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("payload", { expire: 0 });
+  });
+
+  it("falls back to 'payload' for bodies without usable tags", async () => {
+    const { POST } = await import("../app/api/revalidate/route");
+    for (const body of [null, "apps", { tags: "apps" }, { tags: [1, ""] }, { tag: 5 }]) {
+      revalidateTag.mockReset();
+      const res = await POST(makeRequest(body, SECRET));
+      expect(res.status).toBe(200);
+      expect(revalidateTag).toHaveBeenCalledTimes(1);
+      expect(revalidateTag).toHaveBeenCalledWith("payload", { expire: 0 });
+    }
+  });
+
+  it("keeps only string tags from a mixed list", async () => {
+    const { POST } = await import("../app/api/revalidate/route");
+    const res = await POST(makeRequest({ tags: ["apps", 7, null, "app:x"] }, SECRET));
+    const json = (await res.json()) as { tags: string[] };
+    expect(json.tags).toEqual(["apps", "app:x"]);
   });
 });

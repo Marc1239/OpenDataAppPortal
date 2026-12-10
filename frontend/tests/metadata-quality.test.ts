@@ -161,14 +161,20 @@ describe("calculateQuality", () => {
 describe("qualityLabel", () => {
   it("labels by bucket", () => {
     expect(qualityLabel(10).tone).toBe("low");
-    expect(qualityLabel(55).tone).toBe("mid");
+    expect(qualityLabel(75).tone).toBe("mid");
     expect(qualityLabel(95).tone).toBe("high");
   });
 
-  it("uses 50 and 80 as threshold boundaries", () => {
-    expect(qualityLabel(49).tone).toBe("low");
-    expect(qualityLabel(50).tone).toBe("mid");
-    expect(qualityLabel(79).tone).toBe("mid");
-    expect(qualityLabel(80).tone).toBe("high");
+  it("uses 70 and 85 as threshold boundaries (DESIGN.md)", () => {
+    expect(qualityLabel(69).tone).toBe("low");
+    expect(qualityLabel(70).tone).toBe("mid");
+    expect(qualityLabel(84).tone).toBe("mid");
+    expect(qualityLabel(85).tone).toBe("high");
+  });
+
+  it("maps the possible scores of the five-field check", () => {
+    expect([0, 20, 40, 60, 80, 100].map((score) => qualityLabel(score).tone)).toEqual([
+      "low", "low", "low", "low", "mid", "high",
+    ]);
   });
 });

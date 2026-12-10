@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { appImageUrl, getAppBySlug, getRelatedApps } from "@/lib/payload";
 import { calculateQuality } from "@/lib/metadata-quality";
 import { richTextToText } from "@/lib/rich-text";
+import { appCategory, appTagLabels } from "@/lib/relations";
+import { RichText } from "@/components/rich-text";
 import { Icon } from "@/components/icon";
 import { Pill } from "@/components/pill";
 import { QualityBadge } from "@/components/quality-badge";
@@ -12,7 +14,7 @@ import { SectionLabel } from "@/components/section-label";
 import { HeroImage } from "@/components/hero-image";
 import { ShareBar } from "@/components/share-bar";
 import { getSiteUrl } from "@/lib/site-url";
-import type { AppDoc, Tag } from "@/lib/types";
+import type { AppDoc } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
@@ -47,14 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function categoryName(app: AppDoc): string {
-  const c = app.category;
-  if (!c) return "";
-  return typeof c === "string" ? c : c.name;
-}
-
-function tagLabels(app: AppDoc): string[] {
-  if (!app.tags) return [];
-  return app.tags.map((t) => (typeof t === "string" ? t : (t as Tag).label));
+  return appCategory(app)?.name ?? "";
 }
 
 export default async function AppDetailPage({ params }: Props) {
@@ -65,7 +60,7 @@ export default async function AppDetailPage({ params }: Props) {
   const related = await getRelatedApps(app, 3);
   const quality = calculateQuality(app);
   const cat = categoryName(app);
-  const tags = tagLabels(app);
+  const tags = appTagLabels(app);
   const heroSrc = appImageUrl(app, "hero");
   const longText = richTextToText(app.longDescription, "");
 
@@ -137,7 +132,9 @@ export default async function AppDetailPage({ params }: Props) {
           <section className="detail__section">
             <SectionLabel>Beschreibung</SectionLabel>
             <p className="detail__lead">{app.shortDescription}</p>
-            {longText && <p className="detail__long">{longText}</p>}
+            {longText && (
+              <RichText content={app.longDescription} className="detail__long" />
+            )}
           </section>
 
           {app.publishInformation && (

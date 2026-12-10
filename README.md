@@ -25,7 +25,7 @@ cp .env.example .env
 # PAYLOAD_SECRET und REVALIDATE_SECRET setzen, Werte erzeugt z. B.:
 #   openssl rand -hex 32
 docker compose up -d --build
-docker compose run --rm cms npm run seed
+docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts
 ```
 
 Danach läuft alles:
@@ -71,7 +71,7 @@ Ports 3000 und 3001 in der Firewall freigeben, dann starten:
 
 ```bash
 docker compose up -d --build
-docker compose run --rm cms npm run seed
+docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts
 ```
 
 Frontend und CMS-Admin sind anschließend unter `http://<server-ip>:3000` bzw. `http://<server-ip>:3001/admin` erreichbar. Browser markieren die Seite als "nicht sicher", weil kein TLS im Spiel ist. Für einen öffentlichen Auftritt ist Variante B die bessere Wahl.
@@ -92,7 +92,7 @@ Frontend und CMS-Admin sind anschließend unter `http://<server-ip>:3000` bzw. `
 
    ```bash
    docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-   docker compose run --rm cms npm run seed
+   docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts
    ```
 
 Der Caddy-Container holt die Let's-Encrypt-Zertifikate beim ersten Request selbst. Nach wenigen Sekunden antworten beide Domains per HTTPS; die Ports 3000/3001 bleiben in dieser Variante nach außen geschlossen.
@@ -109,7 +109,7 @@ git pull
 ./scripts/deploy.sh
 ```
 
-Das Skript erkennt anhand der `.env`, ob IP- oder Domain-Modus läuft, baut beide Images neu, startet den Stack, wartet bis CMS und Frontend `running` melden, spielt die Kategorie-Migration ein, synchronisiert den Katalog-Seed und räumt alte Images weg.
+Das Skript erkennt anhand der `.env`, ob IP- oder Domain-Modus läuft, baut beide Images neu, startet den Stack, wartet, bis die Health-Checks von CMS und Frontend `healthy` melden, spielt die Kategorie-Migration ein, importiert bei leerem Katalog die Beispiel-Apps und räumt alte Images weg. Neue Einträge aus `cms/src/scripts/source-data/` lassen sich bei Bedarf mit `docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts --scope=catalog` nachziehen; dabei werden im CMS gelöschte Beispiel-Apps wieder angelegt.
 
 ### Backups
 
@@ -119,17 +119,18 @@ Zwei Dinge sind sicherungswürdig: die Mongo-Datenbank und die hochgeladenen Med
 # Datenbank, täglich per Cron um 3 Uhr
 0 3 * * * docker exec odap_mongo mongodump --archive --gzip > /backups/mongo-$(date +\%F).gz
 
-# Medien-Volume
-docker run --rm -v cms_media:/src -v /backups:/dst alpine \
-  tar czf /dst/media-$(date +%F).tgz -C /src .
+# Medien-Volume (über den CMS-Container gemountet; der Volume-Name selbst
+# trägt das Compose-Projektpräfix, z. B. opendataappportal_cms_media)
+docker run --rm --volumes-from odap_cms -v /backups:/dst alpine \
+  tar czf /dst/media-$(date +%F).tgz -C /app/media .
 ```
 
 Wiederherstellung:
 
 ```bash
 docker exec -i odap_mongo mongorestore --archive --gzip --drop < /backups/mongo-2026-07-07.gz
-docker run --rm -v cms_media:/dst -v /backups:/src alpine \
-  tar xzf /src/media-2026-07-07.tgz -C /dst
+docker run --rm --volumes-from odap_cms -v /backups:/src alpine \
+  tar xzf /src/media-2026-07-07.tgz -C /app/media
 ```
 
 ## Umgebungsvariablen
@@ -189,7 +190,7 @@ Die CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) führt bei jedem P
 | Secret | `HETZNER_SSH_KEY` | Privater SSH-Key (PEM); der Public Key gehört in `authorized_keys` auf dem Server |
 | Secret | `HETZNER_SSH_PORT` | Optional, Default 22 |
 | Secret | `HETZNER_DEPLOY_PATH` | Repo-Pfad auf dem Server, z. B. `/opt/opendataappportal` |
-| Variable | `FRONTEND_DOMAIN` | Domain für den Smoke-Test nach dem Deploy |
+| Variable | `FRONTEND_URL` | Vollständige URL des Frontends für den Smoke-Test nach dem Deploy, z. B. `https://portal.example.com` |
 
 Der Workflow verbindet sich per SSH, setzt das Repo auf `origin/main` und führt `scripts/deploy.sh` aus. Ohne diese Secrets bleibt der Workflow wirkungslos, manuelles Deployen per `deploy.sh` funktioniert unabhängig davon.
 
@@ -219,6 +220,6 @@ OpenDataAppPortal/
 ```bash
 docker compose logs -f cms frontend        # Logs beider Services verfolgen
 docker compose exec mongo mongosh opendata # Mongo-Shell öffnen
-docker compose run --rm cms npm run seed   # Seed erneut ausführen (idempotent)
+docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts   # Seed erneut ausführen (idempotent)
 cd cms && npm run generate:types           # Payload-Typen nach Schema-Änderung regenerieren
 ```

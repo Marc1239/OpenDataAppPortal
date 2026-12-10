@@ -27,7 +27,11 @@ export const Categories: CollectionConfig = {
       admin: { description: "Wird automatisch aus dem Namen erzeugt." },
       hooks: {
         beforeValidate: [
-          ({ data, value }) => value || (data?.name ? slugify(String(data.name)) : undefined),
+          ({ data, value }) => {
+            // Auch von Hand eingegebene Slugs normalisieren (Leerzeichen, Großbuchstaben, Sonderzeichen).
+            const source = value || data?.name;
+            return source ? slugify(String(source)) : undefined;
+          },
         ],
       },
     },

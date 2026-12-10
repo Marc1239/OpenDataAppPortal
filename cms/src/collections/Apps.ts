@@ -28,8 +28,11 @@ export const Apps: CollectionConfig = {
       admin: { description: "Wird automatisch aus dem Titel erzeugt." },
       hooks: {
         beforeValidate: [
-          ({ data, value }) =>
-            value || (data?.title ? slugify(String(data.title)) : undefined),
+          ({ data, value }) => {
+            // Auch von Hand eingegebene Slugs normalisieren (Leerzeichen, Großbuchstaben, Sonderzeichen).
+            const source = value || data?.title;
+            return source ? slugify(String(source)) : undefined;
+          },
         ],
       },
     },

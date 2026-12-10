@@ -3,7 +3,9 @@ services:
     ports: []
 
   cms:
-    ports: []
+    # !reset entfernt die Ports der Basisdatei; ein leeres `ports: []` wuerde
+    # beim Mergen nur angehaengt und 3001 offen lassen (Compose >= 2.24).
+    ports: !reset []
     environment:
       NODE_ENV: production
       PAYLOAD_PUBLIC_SERVER_URL: https://${CMS_DOMAIN}
@@ -13,7 +15,7 @@ services:
       - "caddy.reverse_proxy={{upstreams 3001}}"
 
   frontend:
-    ports: []
+    ports: !reset []
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_PAYLOAD_URL: https://${CMS_DOMAIN}
@@ -37,6 +39,12 @@ services:
       - caddy_config:/config
     networks:
       - odap
+
+networks:
+  # Fester Name: caddy-docker-proxy vergleicht CADDY_INGRESS_NETWORKS exakt mit
+  # dem Docker-Netzwerknamen; ohne `name` hiesse das Netz <projekt>_odap.
+  odap:
+    name: odap
 
 volumes:
   caddy_data:
