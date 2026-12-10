@@ -15,6 +15,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+# Systempakete (OpenSSL, zlib, busybox, musl) auf den aktuellen Patch-Stand
+# bringen. Das Node-20-Basis-Image wird nicht mehr neu gebaut und liefert sie
+# veraltet aus.
+RUN apk upgrade --no-cache
 # Zur Laufzeit wird kein Paketmanager gebraucht. Das npm aus dem Basis-Image
 # bringt eigene, veraltete Abhängigkeiten mit, die der Container-Scan meldet.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx

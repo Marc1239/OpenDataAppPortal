@@ -22,6 +22,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3001
 
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+# Systempakete (OpenSSL, zlib, busybox, musl) auf den aktuellen Patch-Stand
+# bringen. Das Node-20-Basis-Image wird nicht mehr neu gebaut und liefert sie
+# veraltet aus.
+RUN apk upgrade --no-cache
 # Zur Laufzeit wird kein Paketmanager gebraucht. Das npm aus dem Basis-Image
 # bringt eigene, veraltete Abhängigkeiten mit, die der Container-Scan meldet.
 # Das Seed-Skript läuft deshalb direkt über node_modules/.bin/tsx.
