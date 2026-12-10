@@ -101,11 +101,15 @@ export function SubmitForm({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const hasContent = Object.values(form).some((v) => v.trim().length > 0);
-    if (!hasContent) {
-      sessionStorage.removeItem(DRAFT_KEY);
-      return;
+    try {
+      if (!hasContent) {
+        sessionStorage.removeItem(DRAFT_KEY);
+        return;
+      }
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+    } catch {
+      /* Speicher gesperrt: der Entwurf wird dann nicht gemerkt */
     }
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
   }, [form]);
 
   const update = <K extends FieldKey>(k: K, v: FormState[K]) =>
@@ -128,8 +132,10 @@ export function SubmitForm({
       contact: true,
     });
     if (Object.keys(next).length > 0) {
-      const first = document.querySelector<HTMLElement>("[aria-invalid='true']");
-      first?.focus();
+      // Die Felder tragen aria-invalid erst nach dem nächsten Rendern.
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+      });
       return;
     }
     setSubmitting(true);

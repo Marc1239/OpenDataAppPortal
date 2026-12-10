@@ -9,14 +9,19 @@ async function callRevalidate(tags: string[]) {
   const secret = process.env.REVALIDATE_SECRET;
   if (!url || !secret) return;
   try {
-    await fetch(`${url.replace(/\/$/, "")}/api/revalidate`, {
+    const res = await fetch(`${url.replace(/\/$/, "")}/api/revalidate`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-revalidate-secret": secret,
       },
       body: JSON.stringify({ tags }),
+      // Ein hängendes Frontend soll das Speichern im CMS nicht blockieren.
+      signal: AbortSignal.timeout(5000),
     });
+    if (!res.ok) {
+      console.warn(`[revalidate-frontend] frontend answered ${res.status}`);
+    }
   } catch (err) {
     console.warn("[revalidate-frontend] failed:", err);
   }

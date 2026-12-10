@@ -22,12 +22,15 @@ export type BrowserApp = {
   latestRelease: string | null;
   isFeatured: boolean;
   metadataQuality: number;
+  createdAt: string | null;
 };
 
 export type BrowserCategory = { name: string; slug: string };
 export type BrowserTag = { label: string; slug: string };
 
 type Layout = "table" | "grid" | "list";
+
+const SORT_KEYS = ["featured", "title", "city", "quality", "newest"];
 
 export function AppsBrowser({
   apps,
@@ -62,28 +65,43 @@ export function AppsBrowser({
     if (bySlug) return bySlug.label;
     const byLabel = tags.find((t) => t.label === raw);
     if (byLabel) return byLabel.label;
-    return raw;
+    // Ein unbekannter Wert aus der URL würde sonst unsichtbar alles wegfiltern.
+    return apps.some((a) => a.tags.includes(raw)) ? raw : "Alle";
   };
 
   const [query, setQuery] = useState(initial.query);
   const [category, setCategory] = useState(() => resolveCategory(initial.category));
-  const [city, setCity] = useState(initial.city ?? "Alle");
+  const [city, setCity] = useState(() =>
+    initial.city && apps.some((a) => a.city === initial.city) ? initial.city : "Alle",
+  );
   const [year, setYear] = useState("Alle");
   const [tag, setTag] = useState(() => resolveTag(initial.tag));
   const [minQuality, setMinQuality] = useState(0);
-  const [sort, setSort] = useState(initial.sort || "featured");
+  const [sort, setSort] = useState(() =>
+    SORT_KEYS.includes(initial.sort) ? initial.sort : "quality",
+  );
   const [layout, setLayout] = useState<Layout>("table");
   // "Weitere Filter" ist nur beim Laden automatisch offen (Tag aus der URL);
   // danach bestimmt allein der Nutzer, ob der Bereich auf- oder zugeklappt ist.
   const [advancedOpen, setAdvancedOpen] = useState(tag !== "Alle");
 
+  // Der Zugriff auf localStorage wirft, wenn der Browser Website-Daten sperrt.
+  // Die Ansicht wird dann einfach nicht gemerkt.
   useEffect(() => {
-    const saved = typeof window !== "undefined" ? window.localStorage.getItem("oa:layout") : null;
-    if (saved === "table" || saved === "grid" || saved === "list") setLayout(saved);
+    try {
+      const saved = window.localStorage.getItem("oa:layout");
+      if (saved === "table" || saved === "grid" || saved === "list") setLayout(saved);
+    } catch {
+      /* Speicher nicht verfügbar */
+    }
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined") window.localStorage.setItem("oa:layout", layout);
+    try {
+      window.localStorage.setItem("oa:layout", layout);
+    } catch {
+      /* Speicher nicht verfügbar */
+    }
   }, [layout]);
 
   const cities = useMemo(() => {
@@ -135,6 +153,7 @@ export function AppsBrowser({
         if (sort === "title") return a.title.localeCompare(b.title);
         if (sort === "city") return a.city.localeCompare(b.city);
         if (sort === "featured") return Number(b.isFeatured) - Number(a.isFeatured);
+        if (sort === "newest") return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
         return 0;
       });
   }, [apps, query, category, city, year, tag, minQuality, sort]);
@@ -237,6 +256,7 @@ export function AppsBrowser({
               { v: "title", l: "Titel A → Z" },
               { v: "city", l: "Stadt A → Z" },
               { v: "quality", l: DESCRIPTION_LABEL },
+              { v: "newest", l: "Neueste zuerst" },
             ]}
             onChange={setSort}
           />

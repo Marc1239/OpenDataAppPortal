@@ -190,7 +190,7 @@ Die CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) führt bei jedem P
 | Secret | `HETZNER_SSH_KEY` | Privater SSH-Key (PEM); der Public Key gehört in `authorized_keys` auf dem Server |
 | Secret | `HETZNER_SSH_PORT` | Optional, Default 22 |
 | Secret | `HETZNER_DEPLOY_PATH` | Repo-Pfad auf dem Server, z. B. `/opt/opendataappportal` |
-| Variable | `FRONTEND_DOMAIN` | Domain für den Smoke-Test nach dem Deploy |
+| Variable | `FRONTEND_URL` | Vollständige URL des Frontends für den Smoke-Test nach dem Deploy, z. B. `https://portal.example.com` |
 
 Der Workflow verbindet sich per SSH, setzt das Repo auf `origin/main` und führt `scripts/deploy.sh` aus. Ohne diese Secrets bleibt der Workflow wirkungslos, manuelles Deployen per `deploy.sh` funktioniert unabhängig davon.
 

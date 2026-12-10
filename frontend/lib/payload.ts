@@ -12,7 +12,10 @@ const BASE = process.env.NEXT_PUBLIC_PAYLOAD_URL ?? "http://localhost:3001";
 const INTERNAL =
   process.env.PAYLOAD_INTERNAL_URL ?? process.env.NEXT_PUBLIC_PAYLOAD_URL ?? BASE;
 
-const REVALIDATE = Number(process.env.PAYLOAD_REVALIDATE ?? 60);
+// Ein nicht-numerischer Wert würde jede Anfrage ans CMS scheitern lassen.
+const parsedRevalidate = Number(process.env.PAYLOAD_REVALIDATE ?? 60);
+const REVALIDATE =
+  Number.isFinite(parsedRevalidate) && parsedRevalidate >= 0 ? parsedRevalidate : 60;
 
 type FetchOpts = {
   tags?: string[];
@@ -74,6 +77,23 @@ export async function getApps(opts: {
     query,
     tags: ["apps"],
   });
+}
+
+const ALL_APPS_PAGE_SIZE = 200;
+const ALL_APPS_MAX_PAGES = 50;
+
+/**
+ * Lädt alle Apps seitenweise. Katalog und Kennzahlen brechen so nicht bei
+ * einer festen Obergrenze ab, wenn der Katalog wächst.
+ */
+export async function getAllApps(): Promise<AppDoc[]> {
+  const docs: AppDoc[] = [];
+  for (let page = 1; page <= ALL_APPS_MAX_PAGES; page += 1) {
+    const res = await getApps({ limit: ALL_APPS_PAGE_SIZE, page });
+    docs.push(...res.docs);
+    if (!res.hasNextPage) break;
+  }
+  return docs;
 }
 
 export async function getAppBySlug(slug: string): Promise<AppDoc | null> {

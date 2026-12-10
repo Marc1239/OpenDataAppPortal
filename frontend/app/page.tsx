@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { appImageUrl, getApps, getCategories, getHeroFeature } from "@/lib/payload";
+import { appImageUrl, getAllApps, getCategories, getHeroFeature } from "@/lib/payload";
+import { appCategory } from "@/lib/relations";
 import { Icon } from "@/components/icon";
 import { SectionLabel } from "@/components/section-label";
 import { HeroImage } from "@/components/hero-image";
@@ -10,24 +11,19 @@ export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 function categoryName(app: AppDoc): string {
-  const c = app.category;
-  if (!c) return "";
-  return typeof c === "string" ? c : c.name;
+  return appCategory(app)?.name ?? "";
 }
 
 function categorySlug(app: AppDoc): string | null {
-  const c = app.category;
-  if (!c) return null;
-  return typeof c === "string" ? c : c.slug;
+  return appCategory(app)?.slug ?? null;
 }
 
 export default async function HomePage() {
-  const [appsRes, categories, hero] = await Promise.all([
-    getApps({ limit: 100 }),
+  const [apps, categories, hero] = await Promise.all([
+    getAllApps(),
     getCategories(),
     getHeroFeature(),
   ]);
-  const apps = appsRes.docs;
   const featured = apps.filter((a) => a.isFeatured);
   const stats = {
     apps: apps.length,
@@ -148,7 +144,7 @@ export default async function HomePage() {
               App einreichen <Icon name="arrow" size={14} />
             </Link>
             <a
-              href="https://github.com"
+              href="https://github.com/Marc1239/OpenDataAppPortal"
               target="_blank"
               rel="noreferrer noopener"
               className="btn btn--ghost"
@@ -215,8 +211,7 @@ function HeroV2({
               </span>
               <strong className="hero2__spotlight-title">{spotlight.title}</strong>
               <span className="hero2__spotlight-meta">
-                {spotlight.city}
-                {spotlightCategory ? `, ${spotlightCategory}` : ""}
+                {[spotlight.city, spotlightCategory].filter(Boolean).join(", ")}
               </span>
             </div>
             <span className="hero2__spotlight-arrow" aria-hidden>

@@ -88,6 +88,24 @@ describe("revalidateCollection", () => {
     warn.mockRestore();
   });
 
+  it("warns when the frontend answers with an error status", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const hook = revalidateCollection(["apps"]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (hook as any)({ doc: { id: "1", slug: "x" } });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("sets a timeout on the request", async () => {
+    const hook = revalidateCollection(["apps"]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (hook as any)({ doc: { id: "1", slug: "x" } });
+    const init = fetchMock.mock.calls.at(-1)?.[1] as RequestInit;
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("returns the original doc (payload hook contract)", async () => {
     const hook = revalidateCollection(["apps"]);
     const doc = { id: "1", slug: "x", title: "t" };

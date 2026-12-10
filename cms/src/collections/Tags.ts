@@ -26,7 +26,11 @@ export const Tags: CollectionConfig = {
       index: true,
       hooks: {
         beforeValidate: [
-          ({ data, value }) => value || (data?.label ? slugify(String(data.label)) : undefined),
+          ({ data, value }) => {
+            // Auch von Hand eingegebene Slugs normalisieren (Leerzeichen, Großbuchstaben, Sonderzeichen).
+            const source = value || data?.label;
+            return source ? slugify(String(source)) : undefined;
+          },
         ],
       },
     },

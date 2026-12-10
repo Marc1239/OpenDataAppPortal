@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { AppDoc, Category, Tag } from "@/lib/types";
+import type { AppDoc } from "@/lib/types";
+import { appCategory, appTagLabels } from "@/lib/relations";
 import { appImageUrl } from "@/lib/payload";
 import { calculateQuality } from "@/lib/metadata-quality";
 import { HeroImage } from "@/components/hero-image";
@@ -9,15 +10,6 @@ import { QualityBadge } from "@/components/quality-badge";
 
 type Size = "lg" | "md";
 
-function categoryName(cat: AppDoc["category"]): string | null {
-  if (!cat) return null;
-  return typeof cat === "string" ? null : (cat as Category).name;
-}
-
-function tagLabels(app: AppDoc): string[] {
-  if (!app.tags) return [];
-  return app.tags.map((t) => (typeof t === "string" ? t : (t as Tag).label));
-}
 
 export function AppCard({
   app,
@@ -28,9 +20,9 @@ export function AppCard({
   size?: Size;
   priority?: boolean;
 }) {
-  const tags = tagLabels(app);
+  const tags = appTagLabels(app);
   const quality = calculateQuality(app);
-  const cat = categoryName(app.category);
+  const cat = appCategory(app)?.name ?? null;
 
   return (
     <Link href={`/apps/${app.slug}`} className={`featured featured--${size}`}>

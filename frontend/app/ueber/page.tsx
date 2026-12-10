@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getApps } from "@/lib/payload";
+import { getAllApps } from "@/lib/payload";
 import { Icon } from "@/components/icon";
 import { SectionLabel } from "@/components/section-label";
 
@@ -14,8 +14,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 export default async function UeberPage() {
-  const res = await getApps({ limit: 200 });
-  const apps = res.docs;
+  const apps = await getAllApps();
   const stats = {
     apps: apps.length,
     cities: new Set(apps.map((a) => a.city).filter(Boolean)).size,
