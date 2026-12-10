@@ -1,4 +1,7 @@
 import { DESCRIPTION_HELP, DESCRIPTION_LABEL } from "@/lib/description-info";
+import { qualityLabel } from "@/lib/metadata-quality";
+
+const TONE_CLASS = { high: "good", mid: "ok", low: "low" } as const;
 
 export function QualityBadge({
   score,
@@ -8,7 +11,7 @@ export function QualityBadge({
   size?: "sm" | "lg";
 }) {
   if (score == null) return null;
-  const tone = score >= 85 ? "good" : score >= 70 ? "ok" : "low";
+  const tone = TONE_CLASS[qualityLabel(score).tone];
   const label = `${DESCRIPTION_LABEL}: ${score} von 100. ${DESCRIPTION_HELP}`;
   return (
     <span

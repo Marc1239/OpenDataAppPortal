@@ -31,16 +31,27 @@ echo "[deploy] building images"
 echo "[deploy] starting/refreshing stack"
 "${COMPOSE[@]}" up -d --remove-orphans
 
+# Prints "<state> <health>" for a container, e.g. "running healthy".
+# health is "none" when the image defines no HEALTHCHECK; then a running
+# container has to be good enough. A missing container prints "missing none".
+container_status() {
+  docker inspect \
+    --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' \
+    "$1" 2>/dev/null || echo "missing none"
+}
+
+# The images' health checks run every 30s, so "healthy" shows up at the
+# earliest about 30s after the start.
 echo "[deploy] waiting for cms and frontend to report healthy"
 for svc in cms frontend; do
-  for i in $(seq 1 30); do
-    state=$("${COMPOSE[@]}" ps --format '{{.Service}} {{.State}}' | awk -v s="$svc" '$1==s{print $2}')
-    if [[ "$state" == "running" ]]; then
-      echo "  - $svc: running"
+  for i in $(seq 1 90); do
+    read -r state health <<<"$(container_status "odap_$svc")"
+    if [[ "$state" == "running" && ( "$health" == "healthy" || "$health" == "none" ) ]]; then
+      echo "  - $svc: $state ($health)"
       break
     fi
-    if [[ $i -eq 30 ]]; then
-      echo "error: $svc did not reach 'running' within 60s" >&2
+    if [[ "$health" == "unhealthy" || $i -eq 90 ]]; then
+      echo "error: $svc is not healthy (state: $state, health: $health); waited up to 180s" >&2
       "${COMPOSE[@]}" logs --tail=80 "$svc" >&2 || true
       exit 1
     fi
