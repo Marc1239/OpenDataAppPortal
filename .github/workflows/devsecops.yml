@@ -1,0 +1,72 @@
+# .github/workflows/devsecops.yml
+name: DevGuard DevSecOps
+
+on:
+    push:
+
+permissions:
+    contents: read
+    packages: write
+    # Der Provenance-Job von DevGuard holt sich ein OIDC-Token. Ohne diese
+    # Berechtigung lehnt GitHub den Aufruf des Workflows schon beim Start ab.
+    id-token: write
+
+jobs:
+    # Image-Referenz vorbereiten. Registry-Pfade muessen klein geschrieben sein,
+    # der Repo-Name (Marc1239/OpenDataAppPortal) ist es nicht; im Tag werden
+    # Zeichen wie "/" aus Branch-Namen durch "-" ersetzt.
+    image-ref:
+        runs-on: ubuntu-latest
+        permissions: {}
+        outputs:
+            base: ${{ steps.ref.outputs.base }}
+            tag: ${{ steps.ref.outputs.tag }}
+        steps:
+            - id: ref
+              run: |
+                  echo "base=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+                  echo "tag=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_.-]/-/g')" >> "$GITHUB_OUTPUT"
+
+    # Quellcode-Scans (Secrets, SAST, IaC, Abhaengigkeiten), einmal fuers ganze Repo.
+    code-scanning:
+        uses: l3montree-dev/devguard-ci-components/.github/workflows/code-scanning.yml@main
+        with:
+            devguard-asset-name: "marc/projects/marc/assets/opendataappportal"
+            devguard-api-url: "https://api.devguard.org"
+            devguard-web-ui: "https://app.devguard.org"
+        secrets:
+            devguard-token: "${{ secrets.DEVGUARD_TOKEN }}" # you need to create this secret in your GitHub repository settings
+
+    # Image bauen, scannen, nach ghcr.io schieben, signieren und attestieren:
+    # je ein Aufruf pro Dockerfile, weil das Repo kein Dockerfile im
+    # Wurzelverzeichnis hat. Die Images entstehen erst nach bestandenen
+    # Quellcode-Scans. image-suffix haelt die Zwischenartefakte der beiden
+    # Aufrufe auseinander.
+    frontend-image:
+        needs: [image-ref, code-scanning]
+        uses: l3montree-dev/devguard-ci-components/.github/workflows/container-lifecycle.yml@main
+        with:
+            devguard-asset-name: "marc/projects/marc/assets/opendataappportal"
+            devguard-api-url: "https://api.devguard.org"
+            devguard-web-ui: "https://app.devguard.org"
+            image-suffix: "-frontend"
+            image: "${{ needs.image-ref.outputs.base }}/frontend:${{ needs.image-ref.outputs.tag }}"
+            devguard-artifact-name: "pkg:oci/frontend?repository_url=${{ needs.image-ref.outputs.base }}/frontend&arch=&tag=${{ needs.image-ref.outputs.tag }}"
+        secrets:
+            devguard-token: "${{ secrets.DEVGUARD_TOKEN }}"
+            # Kein Geheimnis: DevGuard nimmt die Kaniko-Argumente nur als Secret entgegen.
+            build-args: "--context=/github/workspace/frontend --dockerfile=/github/workspace/frontend/Dockerfile"
+
+    cms-image:
+        needs: [image-ref, code-scanning]
+        uses: l3montree-dev/devguard-ci-components/.github/workflows/container-lifecycle.yml@main
+        with:
+            devguard-asset-name: "marc/projects/marc/assets/opendataappportal"
+            devguard-api-url: "https://api.devguard.org"
+            devguard-web-ui: "https://app.devguard.org"
+            image-suffix: "-cms"
+            image: "${{ needs.image-ref.outputs.base }}/cms:${{ needs.image-ref.outputs.tag }}"
+            devguard-artifact-name: "pkg:oci/cms?repository_url=${{ needs.image-ref.outputs.base }}/cms&arch=&tag=${{ needs.image-ref.outputs.tag }}"
+        secrets:
+            devguard-token: "${{ secrets.DEVGUARD_TOKEN }}"
+            build-args: "--context=/github/workspace/cms --dockerfile=/github/workspace/cms/Dockerfile"
