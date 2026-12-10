@@ -1,10 +1,10 @@
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY package.json package-lock.json* ./
 RUN npm ci
 
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -15,7 +15,7 @@ RUN npm run build
 # Nur Laufzeit-Abhängigkeiten ins Image übernehmen, keine Test- und Build-Werkzeuge.
 RUN npm prune --omit=dev
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -23,8 +23,8 @@ ENV PORT=3001
 
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 # Systempakete (OpenSSL, zlib, busybox, musl) auf den aktuellen Patch-Stand
-# bringen. Das Node-20-Basis-Image wird nicht mehr neu gebaut und liefert sie
-# veraltet aus.
+# bringen. Das Basis-Image wird nur mit neuen Node-Versionen neu gebaut und
+# liefert sie dazwischen veraltet aus.
 RUN apk upgrade --no-cache
 # Zur Laufzeit wird kein Paketmanager gebraucht. Das npm aus dem Basis-Image
 # bringt eigene, veraltete Abhängigkeiten mit, die der Container-Scan meldet.

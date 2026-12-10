@@ -15,21 +15,21 @@
     "payload": "payload"
   },
   "dependencies": {
-    "@payloadcms/db-mongodb": "3.91.0",
-    "@payloadcms/next": "3.91.0",
-    "@payloadcms/richtext-lexical": "3.91.0",
-    "@payloadcms/ui": "3.91.0",
+    "@payloadcms/db-mongodb": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/ui": "3.94.2",
     "cross-env": "^7.0.3",
     "graphql": "^16.8.1",
     "next": "^16.4.6",
-    "payload": "3.91.0",
+    "payload": "3.94.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "sharp": "^0.35.5",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "typescript": "^5",
@@ -37,7 +37,6 @@
   },
   "overrides": {
     "mongoose": "8.24.10",
-    "undici": "7.30.1",
     "dompurify": "3.5.0",
     "happy-dom": "21.0.4"
   }
