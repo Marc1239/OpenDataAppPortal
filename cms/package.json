@@ -25,7 +25,7 @@
     "payload": "3.91.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.5",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
@@ -36,6 +36,9 @@
     "vitest": "^2.1.9"
   },
   "overrides": {
-    "mongoose": "8.24.10"
+    "mongoose": "8.24.10",
+    "undici": "7.30.1",
+    "dompurify": "3.5.0",
+    "happy-dom": "21.0.4"
   }
 }
