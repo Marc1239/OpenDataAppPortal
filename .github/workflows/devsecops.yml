@@ -30,14 +30,23 @@ jobs:
     # Bewertungen aus vex.json an DevGuard uebergeben: Meldungen, die fuer dieses
     # Projekt nicht zutreffen (z. B. zurueckgezogene Advisories), samt Begruendung.
     # Laeuft vor den Scans, damit sie die Bewertungen schon beruecksichtigen.
+    #
+    # Der fertige DevGuard-Baustein vex-upload.yml scheitert auf GitHub: Er
+    # uebergibt sein Skript in einfachen Anfuehrungszeichen, die GitHub bei
+    # Docker-Actions nicht als Klammer versteht. Deshalb ruft dieser Job den
+    # Scanner direkt auf, so wie es die uebrigen DevGuard-Jobs tun.
     vex-upload:
-        uses: l3montree-dev/devguard-ci-components/.github/workflows/vex-upload.yml@main
-        with:
-            devguard-asset-name: "marc/projects/marc/assets/opendataappportal"
-            devguard-api-url: "https://api.devguard.org"
-            vex-file: "vex.json"
-        secrets:
-            devguard-token: "${{ secrets.DEVGUARD_TOKEN }}"
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+              with:
+                  persist-credentials: false
+            - name: DevGuard VEX upload
+              uses: docker://ghcr.io/l3montree-dev/devguard/scanner:main
+              with:
+                  args: devguard-scanner vex vex.json --origin="DEFAULT" --assetName="marc/projects/marc/assets/opendataappportal" --apiUrl="https://api.devguard.org" --token="${{ secrets.DEVGUARD_TOKEN }}" --defaultRef="${{ github.event.repository.default_branch }}" --ref="${{ github.ref_name }}" --isTag="${{ github.ref_type == 'tag' }}" --artifactName="source" --ignoreExternalReferences=false
 
     # Quellcode-Scans (Secrets, SAST, IaC, Abhaengigkeiten), einmal fuers ganze Repo.
     code-scanning:
