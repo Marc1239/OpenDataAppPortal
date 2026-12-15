@@ -1,0 +1,37 @@
+name: Sync to openCode
+
+on:
+  push:
+  workflow_dispatch:
+  # Recover missed pushes, including branches that predate this workflow.
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-opencode
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'Marc1239/OpenDataAppPortal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch current branches and tags without checking out project code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -c credential.helper='!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GH_TOKEN"; fi; }; f' \
+            clone --bare https://github.com/Marc1239/OpenDataAppPortal.git portal.git
+
+      - name: Push branches and tags without force or deletion
+        env:
+          OPENCODE_TOKEN: ${{ secrets.OPENCODE_PROJECT_TOKEN }}
+        run: |
+          : "${OPENCODE_TOKEN:?Missing OPENCODE_PROJECT_TOKEN}"
+          git -C portal.git -c credential.helper='!f() { if [ "$1" = get ]; then echo username=github-actions; echo "password=$OPENCODE_TOKEN"; fi; }; f' \
+            push https://gitlab.opencode.de/tud-wi/opendataappportal.git \
+            'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
