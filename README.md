@@ -117,7 +117,7 @@ Das Skript erkennt anhand der `.env`, ob IP- oder Domain-Modus läuft, baut die 
 
 ### Backups
 
-`scripts/backup.sh` sichert die Mongo-Datenbank und die hochgeladenen Medien nach `/backups`, prüft beide Archive und löscht danach Sicherungen, die älter als 14 Tage sind (`KEEP_DAYS`). Schlägt ein Schritt fehl oder ist der Katalog leer, bleiben alle alten Sicherungen liegen.
+`scripts/backup.sh` sichert die Mongo-Datenbank und die hochgeladenen Medien nach `/backups`, prüft beide Archive und löscht danach Sicherungen, die älter als 14 Tage sind (`KEEP_DAYS`). Schlägt die neue Sicherung fehl oder enthält sie keine Apps, bleiben alle alten Sicherungen liegen.
 
 Täglich um 3 Uhr (Serverzeit) per Cron, einmalig als root einrichten:
 
@@ -139,12 +139,14 @@ journalctl -t odap-backup        # Protokoll der Cron-Läufe
 
 Die Sicherungen liegen auf demselben Server und enthalten Benutzerkonten. Zusätzlich regelmäßig an einen geschützten Ort außerhalb des Servers kopieren.
 
-Wiederherstellung:
+Wiederherstellung: Datenbank und Medien mit demselben Zeitstempel verwenden. Das Datenbank-Archiv entsteht zuletzt; fehlt es zu einem Zeitstempel, war der Lauf unvollständig. `--drop` ersetzt die aktuelle Datenbank, deshalb vorher noch einmal sichern.
 
 ```bash
-docker exec -i odap_mongo mongorestore --archive --gzip --drop < /backups/mongo-2026-07-07.gz
+ls /backups                      # Zeitstempel aussuchen
+STAMP=2026-07-07-030000
+docker exec -i odap_mongo mongorestore --archive --gzip --drop < "/backups/mongo-$STAMP.gz"
 docker run --rm --volumes-from odap_cms -v /backups:/src alpine \
-  tar xzf /src/media-2026-07-07.tgz -C /app/media
+  tar xzf "/src/media-$STAMP.tgz" -C /app/media
 ```
 
 ## Umgebungsvariablen
