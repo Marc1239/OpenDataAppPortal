@@ -165,7 +165,7 @@ describe("qualityLabel", () => {
     expect(qualityLabel(95).tone).toBe("high");
   });
 
-  it("uses 70 and 85 as threshold boundaries (DESIGN.md)", () => {
+  it("uses 70 and 85 as threshold boundaries", () => {
     expect(qualityLabel(69).tone).toBe("low");
     expect(qualityLabel(70).tone).toBe("mid");
     expect(qualityLabel(84).tone).toBe("mid");

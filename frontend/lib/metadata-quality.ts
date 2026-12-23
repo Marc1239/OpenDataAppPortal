@@ -29,7 +29,7 @@ export function qualityLabel(percent: number): {
   label: string;
   tone: "high" | "mid" | "low";
 } {
-  // Schwellen wie in DESIGN.md (Quality-High ab 85, Quality-Mid 70 bis 84).
+  // Schwellen: Quality-High ab 85, Quality-Mid 70 bis 84.
   // Bei fünf Angaben zu je 20 Punkten heißt das: 100 = hoch, 80 = mittel,
   // alles darunter = niedrig.
   if (percent >= 85) return { label: "Vollständig", tone: "high" };
