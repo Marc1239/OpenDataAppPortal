@@ -117,24 +117,38 @@ Das Skript erkennt anhand der `.env`, ob IP- oder Domain-Modus läuft, baut die 
 
 ### Backups
 
-Zwei Dinge sind sicherungswürdig: die Mongo-Datenbank und die hochgeladenen Medien.
+`scripts/backup.sh` sichert die Mongo-Datenbank und die hochgeladenen Medien nach `/backups`, prüft beide Archive und löscht danach Sicherungen, die älter als 14 Tage sind (`KEEP_DAYS`). Schlägt die neue Sicherung fehl oder enthält sie keine Apps, bleiben alle alten Sicherungen liegen.
+
+Täglich um 3 Uhr (Serverzeit) per Cron, einmalig als root einrichten:
 
 ```bash
-# Datenbank, täglich per Cron um 3 Uhr
-0 3 * * * docker exec odap_mongo mongodump --archive --gzip > /backups/mongo-$(date +\%F).gz
-
-# Medien-Volume (über den CMS-Container gemountet; der Volume-Name selbst
-# trägt das Compose-Projektpräfix, z. B. opendataappportal_cms_media)
-docker run --rm --volumes-from odap_cms -v /backups:/dst alpine \
-  tar czf /dst/media-$(date +%F).tgz -C /app/media .
+install -o root -g root -m 755 scripts/backup.sh /usr/local/sbin/odap-backup
+cat > /etc/cron.d/odap-backup <<'CRON'
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 3 * * * root /usr/local/sbin/odap-backup 2>&1 | logger -t odap-backup
+CRON
 ```
 
-Wiederherstellung:
+`install` legt eine Kopie an. Nach Änderungen am Skript den ersten Befehl wiederholen, das Deployment aktualisiert sie nicht.
 
 ```bash
-docker exec -i odap_mongo mongorestore --archive --gzip --drop < /backups/mongo-2026-07-07.gz
+odap-backup                      # sofort sichern, z. B. vor einem Update
+journalctl -t odap-backup        # Protokoll der Cron-Läufe
+```
+
+Die Sicherungen liegen auf demselben Server und enthalten Benutzerkonten. Zusätzlich regelmäßig an einen geschützten Ort außerhalb des Servers kopieren.
+
+Wiederherstellung: Datenbank und Medien mit demselben Zeitstempel verwenden. Das Datenbank-Archiv entsteht zuletzt; fehlt es zu einem Zeitstempel, war der Lauf unvollständig. `--drop` ersetzt die aktuelle Datenbank, deshalb vorher mit `odap-backup` noch einmal sichern.
+
+```bash
+exec 9> /backups/.lock && flock 9   # nächtliches Backup sperren, solange diese Shell offen ist
+ls /backups                         # Zeitstempel aussuchen
+STAMP=2026-07-07-030000
+docker exec -i odap_mongo mongorestore --archive --gzip --drop < "/backups/mongo-$STAMP.gz"
 docker run --rm --volumes-from odap_cms -v /backups:/src alpine \
-  tar xzf /src/media-2026-07-07.tgz -C /app/media
+  tar xzf "/src/media-$STAMP.tgz" -C /app/media
+exec 9>&-                           # Sperre aufheben
 ```
 
 ## Umgebungsvariablen
