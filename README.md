@@ -2,6 +2,10 @@
 
 Kuratiertes, redaktionell gepflegtes Verzeichnis von Open-Data-Anwendungen. Bürgerinnen und Bürger finden hier konkrete Apps auf Basis offener Daten, Entwicklerinnen und Entwickler sehen zu jeder App Datenquelle, API, Lizenz und Repository.
 
+> **Hinweis:** Es handelt sich bei diesem Artefakt um einen **Prototypen**.
+> Er dient der Demonstration des Konzepts und erhebt keinen Anspruch auf
+> Produktionsreife, Vollständigkeit oder Betriebssicherheit.
+
 Das Projekt besteht aus zwei Services plus Datenbank:
 
 - **[frontend/](frontend/)**: öffentliche Website, Next.js 15 (App Router), Port 3000
@@ -223,3 +227,14 @@ docker compose exec mongo mongosh opendata # Mongo-Shell öffnen
 docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts   # Seed erneut ausführen (idempotent)
 cd cms && npm run generate:types           # Payload-Typen nach Schema-Änderung regenerieren
 ```
+
+## Lizenz
+Copyright (c) 2026 Technische Universität Dresden – Professur für Wirtschaftsinformatik,
+insb. Informationssysteme in Industrie und Handel
+
+Autoren: 
+Marc-Antonio Peterhänsel,
+Eric Börner
+        
+
+Lizenziert unter der EUPL-1.2. 

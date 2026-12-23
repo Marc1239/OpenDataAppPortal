@@ -1,0 +1,78 @@
+# Metadaten für Software-Verzeichnisse wie openCode (https://publiccodeyml.github.io)
+publiccodeYmlVersion: "0"
+
+name: OpenDataAppPortal
+url: https://gitlab.opencode.de/tud-wi/opendataappportal.git
+softwareVersion: "1.0.0"
+developmentStatus: beta
+softwareType: standalone/web
+platforms:
+  - web
+
+categories:
+  - data-visualization
+  - open-data
+  - content-management
+
+intendedAudience:
+  countries:
+    - DE
+  scope:
+    - local-authorities
+    - society
+
+description:
+  de:
+    shortDescription: >-
+      Kuratiertes, redaktionell gepflegtes Verzeichnis von Open-Data-Anwendungen
+      mit Angabe von Datenquelle, API, Lizenz und Repository pro App.
+    longDescription: |
+      Das Open Data App Portal ist ein kuratiertes, redaktionell gepflegtes
+      Verzeichnis von Open-Data-Anwendungen. Bürgerinnen und Bürger finden hier
+      konkrete Apps auf Basis offener Daten; Entwicklerinnen und Entwickler
+      sehen zu jeder App die zugrunde liegende Datenquelle, API, Lizenz und das
+      Repository.
+
+      Die Anwendung besteht aus zwei Services plus Datenbank: einem
+      öffentlichen Frontend auf Basis von Next.js 15 (App Router) sowie einer
+      Payload CMS v3 für Apps, Kategorien, Tags, Medien und globale Inhalte,
+      die ihre Daten in einer MongoDB 7 speichert. Das Frontend liest alle
+      Inhalte über die REST-API des CMS. Änderungen im CMS lösen über einen
+      afterChange-Hook eine gezielte Cache-Invalidierung im Frontend aus
+      (On-Demand-Revalidation über Cache-Tags).
+
+      Der komplette Stack läuft per Docker Compose – lokal oder auf einem
+      eigenen Linux-Server. Zwei Betriebsarten werden unterstützt: Zugriff
+      über die Server-IP (HTTP) oder über eigene Domains mit automatischem
+      HTTPS via mitgeliefertem Caddy-Proxy. Ein idempotenter Seed importiert
+      Beispiel-Apps (Dresdner Open-Data-Anwendungen) sowie globale Inhalte.
+
+      **Hinweis:** Es handelt sich um einen **Prototypen**. Er dient der
+      Demonstration des Konzepts und erhebt keinen Anspruch auf
+      Produktionsreife, Vollständigkeit oder Betriebssicherheit
+    features:
+      - Öffentliches App-Verzeichnis mit Übersichts-, Detail- und Filterseiten
+      - Redaktionelle Pflege von Apps, Kategorien, Tags und Medien über Payload CMS
+      - Gezielte Cache-Invalidierung im Frontend via Revalidate-Webhook
+      - Vollständiger Betrieb per Docker Compose (MongoDB, CMS, Frontend)
+      - Optionaler Caddy-Proxy mit automatischen Let's-Encrypt-Zertifikaten (HTTPS)
+      - Idempotenter Seed mit Beispiel-Apps und globalen Inhalten
+      - Deploy-Skript mit IP-/Domain-Erkennung, Health-Checks und Migrationen
+      - Backup- und Restore-Routine für Datenbank und Medien
+      - Optionales automatisches Deployment per GitHub-Actions-Workflow (SSH)
+      - Test- und CI-Pipeline (Vitest, Typecheck, Build, Docker-Images)
+
+legal:
+  license: EUPL-1.2
+  mainCopyrightOwner: >-
+    Technische Universität Dresden – Professur für Wirtschaftsinformatik,
+    insb. Informationssysteme in Industrie und Handel
+
+maintenance:
+  type: none
+
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - de
+
