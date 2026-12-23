@@ -33,14 +33,31 @@ free_disk_space() {
   echo "  free space on /: $(df -hP / | awk 'NR==2 {print $4}')"
 }
 
+# A build that fails halfway leaves its cache behind. On a full disk the running
+# database crashes, so clear the cache on every failure, not only before the next
+# run. The old images stay: they are needed to roll back a broken release.
+cleanup_on_failure() {
+  local status=$?
+  if [[ $status -ne 0 ]]; then
+    echo "[deploy] failed (exit $status), clearing the build cache" >&2
+    docker builder prune -af >/dev/null || echo "warning: could not prune the build cache" >&2
+  fi
+}
+trap cleanup_on_failure EXIT
+
 # During a build the old images, the new images and the build cache are on the
 # disk at the same time. On a small server that fills the disk right at the end
 # of the build, so clean up first, also after a deployment that failed halfway.
 echo "[deploy] freeing disk space before the build"
 free_disk_space
 
-echo "[deploy] building images"
-"${COMPOSE[@]}" build --pull
+# One image at a time, clearing the cache in between: building both at once
+# needs the space for both build caches at the same time.
+for svc in frontend cms; do
+  echo "[deploy] building $svc"
+  "${COMPOSE[@]}" build --pull "$svc"
+  free_disk_space
+done
 
 echo "[deploy] starting/refreshing stack"
 "${COMPOSE[@]}" up -d --remove-orphans
