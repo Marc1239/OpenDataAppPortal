@@ -32,12 +32,13 @@ stamp="$(date +%F-%H%M%S)"
 mongo_file="$BACKUP_DIR/mongo-$stamp.gz"
 media_file="$BACKUP_DIR/media-$stamp.tgz"
 dump_log="$BACKUP_DIR/.mongodump-$stamp.log"
+prune_list="$BACKUP_DIR/.prune-$stamp.list"
 pruning=false
 
 # Write to *.partial first, so an aborted run never looks like a valid backup.
 on_exit() {
   local status=$?
-  rm -f -- "$mongo_file.partial" "$media_file.partial" "$dump_log"
+  rm -f -- "$mongo_file.partial" "$media_file.partial" "$dump_log" "$prune_list"
   if [[ $status -ne 0 ]]; then
     if [[ "$pruning" == true ]]; then
       echo "[backup] FAILED (exit $status) while removing old backups; the new backup is complete, removed files are listed above" >&2
@@ -76,9 +77,11 @@ if ! [[ "$app_count" =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 pruning=true
+# Via a file instead of <(find ...), so that an error in find stops the script.
+find "$BACKUP_DIR" -maxdepth 1 -type f \( -name 'mongo-*.gz' -o -name 'media-*.tgz' \) -mtime "+$KEEP_DAYS" -print0 > "$prune_list"
 while IFS= read -r -d '' file; do
   rm -- "$file"
   echo "[backup] removed $(basename "$file")"
-done < <(find "$BACKUP_DIR" -maxdepth 1 -type f \( -name 'mongo-*.gz' -o -name 'media-*.tgz' \) -mtime "+$KEEP_DAYS" -print0)
+done < "$prune_list"
 
 echo "[backup] done ($app_count apps, $(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'mongo-*.gz' | wc -l | tr -d ' ') database backups kept)"

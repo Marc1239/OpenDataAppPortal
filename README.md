@@ -139,14 +139,16 @@ journalctl -t odap-backup        # Protokoll der Cron-Läufe
 
 Die Sicherungen liegen auf demselben Server und enthalten Benutzerkonten. Zusätzlich regelmäßig an einen geschützten Ort außerhalb des Servers kopieren.
 
-Wiederherstellung: Datenbank und Medien mit demselben Zeitstempel verwenden. Das Datenbank-Archiv entsteht zuletzt; fehlt es zu einem Zeitstempel, war der Lauf unvollständig. `--drop` ersetzt die aktuelle Datenbank, deshalb vorher noch einmal sichern.
+Wiederherstellung: Datenbank und Medien mit demselben Zeitstempel verwenden. Das Datenbank-Archiv entsteht zuletzt; fehlt es zu einem Zeitstempel, war der Lauf unvollständig. `--drop` ersetzt die aktuelle Datenbank, deshalb vorher mit `odap-backup` noch einmal sichern.
 
 ```bash
-ls /backups                      # Zeitstempel aussuchen
+exec 9> /backups/.lock && flock 9   # nächtliches Backup sperren, solange diese Shell offen ist
+ls /backups                         # Zeitstempel aussuchen
 STAMP=2026-07-07-030000
 docker exec -i odap_mongo mongorestore --archive --gzip --drop < "/backups/mongo-$STAMP.gz"
 docker run --rm --volumes-from odap_cms -v /backups:/src alpine \
   tar xzf "/src/media-$STAMP.tgz" -C /app/media
+exec 9>&-                           # Sperre aufheben
 ```
 
 ## Umgebungsvariablen
