@@ -1,8 +1,17 @@
+# Ohne Limit wachsen die Container-Logs unbegrenzt. Allein der Health-Check der
+# Datenbank erzeugt rund 80 MB pro Tag und hat so die Server-Platte gefüllt.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mongo:
     image: mongo:7
     container_name: odap_mongo
     restart: unless-stopped
+    logging: *logging
     command: ["--bind_ip_all"]
     volumes:
       - mongo_data:/data/db
@@ -20,6 +29,7 @@ services:
       dockerfile: Dockerfile
     container_name: odap_cms
     restart: unless-stopped
+    logging: *logging
     depends_on:
       mongo:
         condition: service_healthy
@@ -46,6 +56,7 @@ services:
       dockerfile: Dockerfile
     container_name: odap_frontend
     restart: unless-stopped
+    logging: *logging
     depends_on:
       - cms
     environment:

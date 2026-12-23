@@ -113,7 +113,7 @@ git pull
 ./scripts/deploy.sh
 ```
 
-Das Skript erkennt anhand der `.env`, ob IP- oder Domain-Modus läuft, baut beide Images neu, startet den Stack, wartet, bis die Health-Checks von CMS und Frontend `healthy` melden, spielt die Kategorie-Migration ein, importiert bei leerem Katalog die Beispiel-Apps und gibt vor dem Build und am Ende Speicherplatz frei (nicht mehr benutzte Images und den Build-Zwischenspeicher). Neue Einträge aus `cms/src/scripts/source-data/` lassen sich bei Bedarf mit `docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts --scope=catalog` nachziehen; dabei werden im CMS gelöschte Beispiel-Apps wieder angelegt.
+Das Skript erkennt anhand der `.env`, ob IP- oder Domain-Modus läuft, baut die beiden Images nacheinander neu, startet den Stack, wartet, bis die Health-Checks von CMS und Frontend `healthy` melden, spielt die Kategorie-Migration ein, importiert bei leerem Katalog die Beispiel-Apps und gibt vor, während und nach dem Build sowie bei einem Abbruch Speicherplatz frei (nicht mehr benutzte Images und den Build-Zwischenspeicher). Neue Einträge aus `cms/src/scripts/source-data/` lassen sich bei Bedarf mit `docker compose run --rm cms node_modules/.bin/tsx src/scripts/seed.ts --scope=catalog` nachziehen; dabei werden im CMS gelöschte Beispiel-Apps wieder angelegt.
 
 ### Backups
 
